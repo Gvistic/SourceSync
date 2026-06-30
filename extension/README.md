@@ -6,15 +6,15 @@ gets a complete DataModel sourcemap on non-Rojo (Studio Script Sync) projects.
 
 The receiver listens on `localhost:<sourcesync.port>` (default **3669**) and exposes:
 
-- `GET /root` — the workspace folder the plugin uses as its project root.
-- `POST /sourcemap` — the plugin's sourcemap; written atomically to the workspace root.
-- `POST /clear` — reset to an empty DataModel.
-- `GET /ping` — health check.
+- `GET /root`: the workspace folder the plugin uses as its project root.
+- `POST /sourcemap`: the plugin's sourcemap, written atomically to the workspace root.
+- `POST /clear`: reset to an empty DataModel.
+- `GET /ping`: health check.
 
 ## Commands
 
 - **SourceSync: Start / Stop / Toggle Receiver**
-- **SourceSync: Configure luau-lsp for SourceSync** — sets `sourcemap.autogenerate=false`,
+- **SourceSync: Configure luau-lsp for SourceSync**: sets `sourcemap.autogenerate=false`,
   `sourcemap.enabled=true`, `sourcemap.useVSCodeWatcher=true`, `sourcemap.includeNonScripts=true`.
 - Click the **SourceSync** status-bar item for a quick menu.
 
