@@ -1,0 +1,65 @@
+{
+  "name": "sourcesync",
+  "displayName": "SourceSync",
+  "description": "Live DataModel sourcemap.json for luau-lsp on non-Rojo (Studio Script Sync) projects",
+  "version": "0.2.0",
+  "publisher": "dylan",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "sourcesync.start", "title": "SourceSync: Start Receiver" },
+      { "command": "sourcesync.stop", "title": "SourceSync: Stop Receiver" },
+      { "command": "sourcesync.toggle", "title": "SourceSync: Toggle Receiver" },
+      { "command": "sourcesync.menu", "title": "SourceSync: Menu" },
+      { "command": "sourcesync.listReceivers", "title": "SourceSync: List Receivers" },
+      { "command": "sourcesync.configureLuauLsp", "title": "SourceSync: Configure luau-lsp for SourceSync" }
+    ],
+    "configuration": {
+      "title": "SourceSync",
+      "properties": {
+        "sourcesync.port": {
+          "type": "number",
+          "default": 3669,
+          "description": "Port the SourceSync receiver listens on. Must match the plugin's `port` setting. Kept distinct from luau-lsp's studioPlugin.port (3667)."
+        },
+        "sourcesync.sourcemapFile": {
+          "type": "string",
+          "default": "sourcemap.json",
+          "description": "Sourcemap file written into the workspace root (relative) or an absolute path. Keep it in sync with luau-lsp.sourcemap.sourcemapFile."
+        },
+        "sourcesync.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the receiver automatically when a workspace is opened."
+        },
+        "sourcesync.prettyPrint": {
+          "type": "boolean",
+          "default": true,
+          "description": "Pretty-print the written sourcemap.json (2-space indent)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "package": "npx @vscode/vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.75.0",
+    "esbuild": "^0.23.0",
+    "typescript": "^5.4.0"
+  }
+}

@@ -1,0 +1,16 @@
+# VS Code extension build
+extension/node_modules/
+extension/dist/
+extension/*.vsix
+
+# Studio plugin build artifact (run build.ps1 to produce it)
+plugin/*.rbxmx
+
+# Generated sourcemap + this folder's local test-sync scaffolding
+sourcemap.json
+/ServerScriptService/
+/ReplicatedStorage/
+
+# OS
+.DS_Store
+Thumbs.db
