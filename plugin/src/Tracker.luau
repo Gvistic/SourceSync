@@ -1,9 +1,11 @@
 --!nonstrict
--- Watches the included roots and fires a debounced onChanged when the sourcemap could have
--- changed. Structural changes (add/remove) are watched on each root cheaply. Name/RunContext/
--- reparent changes are watched per-script only (bounded to script count, not the whole tree),
--- which fixes the rename-staleness issue without connecting to tens of thousands of parts.
--- Renaming/moving a *non-script* instance won't auto-update — use the Regenerate button for that.
+--[[
+	Watches the included roots and fires a debounced onChanged when the sourcemap could have
+	changed. Structural changes (add/remove) are watched on each root cheaply. Name/RunContext/
+	reparent changes are watched per-script only (bounded to script count, not the whole tree),
+	which fixes the rename-staleness issue without connecting to tens of thousands of parts.
+	Renaming/moving a *non-script* instance won't auto-update — use the Regenerate button for that.
+]]
 
 local RunService = game:GetService("RunService")
 
@@ -22,8 +24,10 @@ function Tracker.new(onChanged, debounce: number?)
 end
 
 function Tracker:_bump()
-	-- Stay idle outside Edit mode: during a playtest the DataModel is runtime state, not the
-	-- structure we map, so rebuilding then would be noisy and wrong.
+	--[[
+		Stay idle outside Edit mode: during a playtest the DataModel is runtime state, not the
+		structure we map, so rebuilding then would be noisy and wrong.
+	]]
 	if not self._watching or not RunService:IsEdit() then
 		return
 	end

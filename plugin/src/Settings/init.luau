@@ -1,8 +1,10 @@
 --!nonstrict
--- Settings manager. Mirrors the luau-lsp Companion's UX: a ModuleScript named
--- `SourceSync_Settings` lives in TestService, is created from Default on first run, is kept
--- parented to TestService, live-reloads on edit (debounced), and is type-validated against
--- Default (a key whose type doesn't match the default is rejected with a warning).
+--[[
+	Settings manager. Mirrors the luau-lsp Companion's UX: a ModuleScript named
+	`SourceSync_Settings` lives in TestService, is created from Default on first run, is kept
+	parented to TestService, live-reloads on edit (debounced), and is type-validated against
+	Default (a key whose type doesn't match the default is rejected with a warning).
+]]
 
 local TestService = game:GetService("TestService")
 local Log = require(script.Parent.Log)
@@ -58,11 +60,13 @@ function Settings:_ensureModule()
 	clone.Name = MODULE_NAME
 	clone.Parent = TestService
 	self._module = clone
-	Log.info("Created TestService." .. MODULE_NAME .. " (edit it to configure SourceSync).")
+	Log.debug("Created TestService." .. MODULE_NAME .. " (edit it to configure SourceSync).")
 end
 
--- Re-evaluate the user's module. ModuleScript results are cached by `require`, so to pick up
--- edits we clone the module (a fresh instance is not cached), require the clone, then destroy it.
+--[[
+	Re-evaluate the user's module. ModuleScript results are cached by `require`, so to pick up
+	edits we clone the module (a fresh instance is not cached), require the clone, then destroy it.
+]]
 function Settings:_evaluate()
 	local clone = self._module:Clone()
 	clone.Parent = script -- a valid parent so require() resolves

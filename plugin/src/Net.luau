@@ -1,6 +1,8 @@
 --!nonstrict
--- Thin HTTP client around HttpService:RequestAsync for talking to the SourceSync
--- VS Code receiver. Plugins may make HTTP requests without HttpService.HttpEnabled.
+--[[
+	Thin HTTP client around HttpService:RequestAsync for talking to the SourceSync
+	VS Code receiver. Plugins may make HTTP requests without HttpService.HttpEnabled.
+]]
 
 local HttpService = game:GetService("HttpService")
 local Log = require(script.Parent.Log)
@@ -37,8 +39,10 @@ function Net:request(method: string, path: string, body: string?)
 	return true, response.Body
 end
 
--- Handshake: ask the receiver for the absolute workspace root it writes into.
--- Returns (root: string?, error: string?)
+--[[
+	Handshake: ask the receiver for the absolute workspace root it writes into.
+	Returns (root: string?, error: string?)
+]]
 function Net:getRoot(): (string?, string?)
 	local ok, body = self:request("GET", "/root")
 	if not ok then

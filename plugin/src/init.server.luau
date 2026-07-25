@@ -5,13 +5,22 @@ local RunService = game:GetService("RunService")
 
 local Settings = require(script.Settings)
 local Manager = require(script.Manager)
+local ReceiverPicker = require(script.ReceiverPicker)
 local Assets = require(script.Assets)
 local Log = require(script.Log)
 
 local settings = Settings.new()
 settings:load()
 
-local manager = Manager.new(settings)
+local manager = Manager.new(settings, plugin)
+
+-- When several receivers are live and none can be auto-matched, let the user pick one.
+local picker = ReceiverPicker.new(plugin)
+manager:onNeedsChoice(function(candidates)
+	picker:show(candidates, function(root)
+		manager:chooseReceiver(root)
+	end)
+end)
 
 local toolbar = plugin:CreateToolbar("SourceSync")
 

@@ -3,7 +3,11 @@
   "displayName": "SourceSync",
   "description": "Live DataModel sourcemap.json for luau-lsp on non-Rojo (Studio Script Sync) projects",
   "version": "0.2.0",
-  "publisher": "dylan",
+  "publisher": "Gvistic",
+  "repository": {               
+    "type": "git",
+    "url": "https://github.com/Gvistic/SourceSync.git"
+  },
   "license": "MIT",
   "engines": {
     "vscode": "^1.75.0"

@@ -1,16 +1,18 @@
 --!strict
--- SourceSync Builder: live DataModel -> Rojo/luau-lsp sourcemap (lowercase schema).
---
--- Ported from the proven generator (see SourcemapGenerator.md). Two changes:
---   1) ROOT (disk path) is supplied by the caller (from the receiver handshake), not hardcoded.
---   2) build() honours `includeNonScripts`: when true, every instance under an included root
---      becomes a node (so game.Workspace.Part1 resolves); when false it prunes to scripts +
---      ancestor folders only (the original lean behaviour).
---
--- File paths are derived from the Script Sync suffix convention and CONFIRMED against
--- InstanceFileSyncService:GetSyncedInstance(absPath) == instance, so a path is only ever
--- attached when it really maps to that instance on disk. Unsynced instances (Wally Packages,
--- Workspace parts) become structural nodes with no filePaths.
+--[[
+	SourceSync Builder: live DataModel -> Rojo/luau-lsp sourcemap (lowercase schema).
+
+	Ported from the proven generator (see SourcemapGenerator.md). Two changes:
+	  1) ROOT (disk path) is supplied by the caller (from the receiver handshake), not hardcoded.
+	  2) build() honours `includeNonScripts`: when true, every instance under an included root
+	     becomes a node (so game.Workspace.Part1 resolves); when false it prunes to scripts +
+	     ancestor folders only (the original lean behaviour).
+
+	File paths are derived from the Script Sync suffix convention and CONFIRMED against
+	InstanceFileSyncService:GetSyncedInstance(absPath) == instance, so a path is only ever
+	attached when it really maps to that instance on disk. Unsynced instances (Wally Packages,
+	Workspace parts) become structural nodes with no filePaths.
+]]
 
 local HttpService = game:GetService("HttpService")
 
@@ -39,6 +41,7 @@ export type Stats = {
 	mapped: number,
 	bytes: number,
 	estimate: number,
+	truncated: boolean?, -- estimate is a lower bound (real tree exceeded the count ceiling), not exact
 }
 
 type Ctx = {
@@ -73,8 +76,10 @@ local function suffixFor(inst: Instance): string?
 	return nil
 end
 
--- Build the instance -> on-disk-top-folder anchor map (Script Sync layout). Generous on
--- purpose: confirm() rejects wrong guesses, so extra anchors never produce wrong paths.
+--[[
+	Build the instance -> on-disk-top-folder anchor map (Script Sync layout). Generous on
+	purpose: confirm() rejects wrong guesses, so extra anchors never produce wrong paths.
+]]
 local function buildAnchors(): { [Instance]: string }
 	local anchors: { [Instance]: string } = {}
 	local directServices = {
@@ -167,10 +172,12 @@ local function filePathFor(ctx: Ctx, inst: Instance): string?
 	return nil
 end
 
--- post-order build. `depth` = edges from the included root (root itself is 0).
--- Scripts and any branch containing a script are always kept (so requires never break).
--- A non-script branch with no scripts is kept only when includeNonScripts is on AND it's
--- within nonScriptDepth — this is what keeps game.Workspace.Part1 while pruning deep geometry.
+--[[
+	post-order build. `depth` = edges from the included root (root itself is 0).
+	Scripts and any branch containing a script are always kept (so requires never break).
+	A non-script branch with no scripts is kept only when includeNonScripts is on AND it's
+	within nonScriptDepth — this is what keeps game.Workspace.Part1 while pruning deep geometry.
+]]
 local function build(ctx: Ctx, inst: Instance, depth: number): Node?
 	local kids: { Node } = {}
 	for _, child in inst:GetChildren() do
@@ -262,18 +269,38 @@ function Builder.build(options: Options): (string?, Stats)
 		nodeCount = 0,
 	}
 
-	-- Cheap pre-check so we never build/ship a multi-MB map silently. Only meaningful when we'd
-	-- emit every instance (unlimited full-tree mode); a depth limit keeps the output small.
+	--[[
+		Cheap pre-check so we never build/ship a multi-MB map silently. Only meaningful when we'd
+		emit every instance (unlimited full-tree mode); a depth limit keeps the output small.
+
+		Count the true tree size (bounded by a generous ceiling well above maxNodes) rather than
+		stopping at the cap. If we stopped at maxNodes the reported count would always be ~maxNodes
+		and march upward in lockstep every time the user raised the cap — sending them chasing
+		maxNodes instead of trimming their tree. `truncated` says whether we hit the ceiling (so the
+		number is a lower bound) or counted the whole tree (exact).
+	]]
 	if options.includeNonScripts and options.nonScriptDepth == nil then
+		local ceiling = math.max(ctx.maxNodes * 4, 200000)
 		local estimate = 0
+		local truncated = false
 		for _, inc in include do
-			estimate += countDescendants(inc, ctx.maxNodes) + 1
-			if estimate > ctx.maxNodes then
+			local remaining = ceiling - estimate
+			local sub = countDescendants(inc, remaining)
+			estimate += sub + 1
+			if sub > remaining then -- countDescendants hit its cap: real subtree is larger than counted
+				truncated = true
 				break
 			end
 		end
 		if estimate > ctx.maxNodes then
-			return nil, { overflow = true, nodeCount = 0, mapped = 0, bytes = 0, estimate = estimate }
+			return nil, {
+				overflow = true,
+				nodeCount = 0,
+				mapped = 0,
+				bytes = 0,
+				estimate = estimate,
+				truncated = truncated,
+			}
 		end
 	end
 
@@ -321,8 +348,10 @@ function Builder.build(options: Options): (string?, Stats)
 	}
 end
 
--- Returns true if `root` (absolute disk path) is the Script-Sync root for at least one of the
--- given scripts. Used to auto-pick the right receiver among several. Stops at the first match.
+--[[
+	Returns true if `root` (absolute disk path) is the Script-Sync root for at least one of the
+	given scripts. Used to auto-pick the right receiver among several. Stops at the first match.
+]]
 function Builder.rootMatchesScripts(root: string, scripts: { Instance }, ifs: any): boolean
 	local anchors = buildAnchors()
 	for _, inst in scripts do
